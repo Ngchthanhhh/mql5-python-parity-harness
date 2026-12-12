@@ -1,0 +1,27 @@
+# Raw broker market data & exported CSVs
+*.csv
+
+# Strategy Tester configs, logs & HTML reports (may contain login/server/PnL)
+*.ini
+*.set
+*.log
+*.htm
+*.html
+Report*
+
+# Secrets / environment
+.env
+
+# Compiled MQL5 binaries
+*.ex5
+*.ex4
+
+# Python / IDE / OS
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.vscode/
+.DS_Store
+Thumbs.db
