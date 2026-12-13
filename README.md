@@ -43,10 +43,11 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 
 ## Part D Run Results & Metadata (Safe EA Skeleton)
 - **Disclaimer**: `mql5/Experts/SkeletonEA_MACross.mq5` is a **technical safety skeleton only** (dummy `12/26` EMA cross on closed bars, `InpRiskPct=0.5`, max 1 position per magic, always SL/TP via `WilderATR.mqh`, lot sizing via `RiskLots.mqh`, no martingale/grid/averaging). It is **not a trading strategy**, **not recommended for live trading**, and **no tester PnL results are published**.
-- **Scope note**: SL-modification cooldown is **not implemented** in this skeleton because it does not modify SL after entry.
-- **Compile**: `0 errors, 0 warnings` in MetaEditor.
-- **Tester Run 1 (`Deposit 3,000 USD`, `XAUUSD / H4 / 2026.10.05 – 2026.12.10 / Every tick based on real ticks / InpRiskPct=0.5`)**: `Signals=9 | Opened=0 | Skipped=9 | IdentityOK=YES` (`SKIP_LOT_BELOW_MIN=9`), confirming lot rejection without rounding above risk.
-- **Tester Run 2 (`Deposit 50,000 USD`, same period, model, and `InpRiskPct=0.5`)**: `Signals=9 | Opened=5 | Skipped=4 | IdentityOK=YES` (`SKIP_MAX_POSITIONS=4`), exercising order placement with explicit SL/TP (`[OPEN]` logs) and the 1-position-per-magic guard.
+- **Scope note**: SL-modification cooldown is **not implemented** in this skeleton because it does not modify SL after entry. Known log-label quirk: invalid-input skips print `[INVALID_INPUT]` in the Journal while the summary counter is named `SKIP_INVALID_INPUT` (retained as-is to preserve the pre-run `v1.01` log).
+- **Compile**: `0 errors, 0 warnings` in MetaEditor (`v1.01`).
+- **Tester Run 1 (`EA v1.00`, `Deposit 3,000 USD`, `XAUUSD / H4 / 2026.10.05 - 2026.12.10 / Every tick based on real ticks / InpRiskPct=0.5`)**: `Signals=9 | Opened=0 | Skipped=9 | IdentityOK=YES` (`SKIP_LOT_BELOW_MIN=9`), confirming lot rejection without rounding above risk.
+- **Tester Run 2 (`EA v1.01` - cooldown removed, `[OPEN]` log, `SKIP_INVALID_INPUT` counter; `Deposit 50,000 USD`, same period, model, and `InpRiskPct=0.5`)**: `Signals=9 | Opened=5 | Skipped=4 | IdentityOK=YES` (`SKIP_MAX_POSITIONS=4`), exercising order placement with explicit SL/TP (`[OPEN]` logs) and the 1-position-per-magic guard.
+- **Unexercised branches**: `SKIP_TRADE_DISABLED`, `SKIP_SPREAD`, `SKIP_ATR_INVALID`, `SKIP_STOPS_LEVEL`, `SKIP_FREEZE_LEVEL`, `SKIP_INVALID_INPUT`, and `SKIP_ORDER_REJECTED` remained `0` across both runs; these guard paths are verified by code inspection rather than live Tester triggers.
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
