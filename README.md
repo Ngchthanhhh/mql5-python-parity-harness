@@ -10,6 +10,7 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 3. **Part C (Custom Indicator)**: Indicator buffer matches `atr_wilder_mql5` within the same threshold as (1). (**PASS — `2.84e-10 <= 1e-8`**)
 4. **Part D (Safe EA Skeleton)**: Compiles in MetaEditor with `0 errors, 0 warnings`; completes a 1-month Strategy Tester run (`Every tick based on real ticks`) with reason codes logged for every skipped trade. (**PASS**) *(No PnL criteria; technical safety skeleton only, dummy EMA cross, not for live trading.)*
 5. **Unit Tests / CI**: `pytest` passes on hand-calculated reference examples and stays green in CI. (**PASS (CI)**)
+   - *CI environment*: GitHub Actions `ubuntu-latest` (`Python 3.11`), `pytest -v` (`9 passed`; `ta==0.11.0`, `requirements.txt` unpinned for `numpy`/`pandas`/`pytest`).
 
 ## Part A Run Results & Metadata
 - **Symbol / Timeframe / Bars**: `XAUUSD / PERIOD_H4 / 5,000 bars (4,700 post-burn-in)` *(from `ExportATR.mq5` `# meta:` header)*
@@ -51,6 +52,8 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
+
+See also: [`quant-validation-toolkit`](https://github.com/Ngchthanhhh/quant-validation-toolkit) (statistical validation & backtest overfitting toolkit).
 
 ---
 *Transparency: Specifications and acceptance criteria were authored by the repository owner; code was LLM-assisted and verified against Python reference outputs and unit tests.*
