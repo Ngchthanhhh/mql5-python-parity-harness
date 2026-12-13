@@ -38,13 +38,15 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
   - Post-burn-in `max_abs_diff = 2.84e-10` (`0.000000000284 <= 1e-8`, observed at `at_idx=300`, `last_bar_diff < 1e-12`)
   - Post-burn-in `mean_abs_diff ≈ 1e-12`
   - Bars `> 1e-8`: `0` (**PASS**)
-  - Same-seed diagnostic (`ChartBars=11,053` full history): `SameSeed_max_diff < 1e-15` (confirms the `2.84e-10` difference in the 5,000-bar window comes solely from seed history length decaying over 300 burn-in bars).
+  - Same-seed diagnostic (`ChartBars=11,053` full history): `SameSeed_max_diff < 1e-15` *(diagnostic added after the primary run; primary value reproduced identically)*.
 - *Scope note: Both `WilderATR_Indicator.mq5` and `VerifyATRIndicator.mq5` invoke `WilderATR.mqh`, so Part C verifies the `OnCalculate`/buffer wrapper rather than providing a second independent check against Python (the `ArrayGetAsSeries` fallback branch is unexercised when MT5 passes non-series arrays).*
 
 ## Part D Run Results & Metadata (Safe EA Skeleton)
 - **Disclaimer**: `mql5/Experts/SkeletonEA_MACross.mq5` is a **technical safety skeleton only** (dummy `12/26` EMA cross on closed bars, `InpRiskPct=0.5`, max 1 position per magic, always SL/TP via `WilderATR.mqh`, lot sizing via `RiskLots.mqh`, no martingale/grid/averaging). It is **not a trading strategy**, **not recommended for live trading**, and **no tester PnL results are published**.
-- **Strategy Tester Verification**: `XAUUSD / H4 / 2026.10.05 – 2026.12.10 / Every tick based on real ticks / Deposit 3,000 USD / InpRiskPct=0.5`.
-- **Journal Summary**: `Signals=9 | Opened=0 | Skipped=9 | IdentityOK=YES` (`SKIP_LOT_BELOW_MIN=9`, all other `SKIP_*=0`), confirming every skipped signal logged a structured reason code without rounding lot size above the risk budget.
+- **Scope note**: SL-modification cooldown is **not implemented** in this skeleton because it does not modify SL after entry.
+- **Compile**: `0 errors, 0 warnings` in MetaEditor.
+- **Tester Run 1 (`Deposit 3,000 USD`, `XAUUSD / H4 / 2026.10.05 – 2026.12.10 / Every tick based on real ticks / InpRiskPct=0.5`)**: `Signals=9 | Opened=0 | Skipped=9 | IdentityOK=YES` (`SKIP_LOT_BELOW_MIN=9`), confirming lot rejection without rounding above risk.
+- **Tester Run 2 (`Deposit 50,000 USD`, same period, model, and `InpRiskPct=0.5`)**: `Signals=9 | Opened=5 | Skipped=4 | IdentityOK=YES` (`SKIP_MAX_POSITIONS=4`), exercising order placement with explicit SL/TP (`[OPEN]` logs) and the 1-position-per-magic guard.
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
