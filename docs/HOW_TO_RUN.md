@@ -1,8 +1,8 @@
-# How to Run (Part A)
+# How to Run (Parts A – B)
 
 ## Setup
-1. Copy `mql5/Include/WilderATR.mqh` into MT5 `MQL5/Include/`.
-2. Copy `mql5/Scripts/ExportATR.mq5` into `MQL5/Scripts/`, open in MetaEditor, and press `F7` to compile (`0 errors, 0 warnings`).
+1. Copy `mql5/Include/WilderATR.mqh` and `mql5/Include/RiskLots.mqh` into MT5 `MQL5/Include/`.
+2. Copy `mql5/Scripts/ExportATR.mq5` and `mql5/Scripts/ExportLotCases.mq5` into `MQL5/Scripts/`, open in MetaEditor, and press `F7` to compile (`0 errors, 0 warnings`).
 3. In the repo root:
    ```bash
    pip install -r requirements.txt
@@ -14,6 +14,13 @@
    ```bash
    python python/compare_atr.py --refresh
    python python/plot_atr_gap.py
+   ```
+
+## Part B: Risk-Based Lot Sizing Parity
+1. Run `ExportLotCases` on a chart. It writes `Common\Files\lot_cases.csv` (`36` cases across `3` symbols with a `# meta:` header; no account/broker metadata).
+2. Run:
+   ```bash
+   python python/compare_lots.py --refresh
    ```
 
 ## Unit Tests
