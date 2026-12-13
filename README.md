@@ -9,7 +9,7 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 2. **Part B (Risk-based Lots)**: `100%` exact match across `>= 30` test cases (including min/max boundary cases). (**PASS — `43/43`**)
 3. **Part C (Custom Indicator)**: Indicator buffer matches `atr_wilder_mql5` within the same threshold as (1). (**PASS — `2.84e-10 <= 1e-8`**)
 4. **Part D (Safe EA Skeleton)**: Compiles in MetaEditor with `0 errors, 0 warnings`; completes a 1-month Strategy Tester run (`Every tick based on real ticks`) with reason codes logged for every skipped trade. (**PASS**) *(No PnL criteria; technical safety skeleton only, dummy EMA cross, not for live trading.)*
-5. **Unit Tests / CI**: `pytest` passes on hand-calculated reference examples and stays green in CI. (**PASS (local; CI pending push)**)
+5. **Unit Tests / CI**: `pytest` passes on hand-calculated reference examples and stays green in CI. (**PASS (CI)**)
 
 ## Part A Run Results & Metadata
 - **Symbol / Timeframe / Bars**: `XAUUSD / PERIOD_H4 / 5,000 bars (4,700 post-burn-in)` *(from `ExportATR.mq5` `# meta:` header)*
