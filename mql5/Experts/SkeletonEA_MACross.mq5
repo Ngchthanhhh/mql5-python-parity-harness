@@ -156,7 +156,7 @@ void OnTick()
    g_last_bar_t = bar0_time;
 
    // 1. Dummy EMA cross on closed bars (shift 1 and shift 2)
-   double fast[2], slow[2];
+   double fast[], slow[];
    ArraySetAsSeries(fast, true);
    ArraySetAsSeries(slow, true);
    if(CopyBuffer(g_fast_handle, 0, 1, 2, fast) != 2 ||

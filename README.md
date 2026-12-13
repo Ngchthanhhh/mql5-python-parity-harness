@@ -8,7 +8,7 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 1. **Part A (Wilder ATR)**: `max_abs_diff <= 1e-8` after a 300-bar burn-in on `>= 4,000` bars; `0` bars exceeding tolerance. (**PASS**)
 2. **Part B (Risk-based Lots)**: `100%` exact match across `>= 30` test cases (including min/max boundary cases). (**PASS — `43/43`**)
 3. **Part C (Custom Indicator)**: Indicator buffer matches `atr_wilder_mql5` within the same threshold as (1). (**PASS — `2.84e-10 <= 1e-8`**)
-4. **Part D (Safe EA Skeleton)**: Compiles in MetaEditor with `0 errors, 0 warnings`; completes a 1-month Strategy Tester run (`Every tick based on real ticks`) with reason codes logged for every skipped trade. *(No PnL criteria; technical safety skeleton only, dummy EMA cross, not for live trading.)*
+4. **Part D (Safe EA Skeleton)**: Compiles in MetaEditor with `0 errors, 0 warnings`; completes a 1-month Strategy Tester run (`Every tick based on real ticks`) with reason codes logged for every skipped trade. (**PASS**) *(No PnL criteria; technical safety skeleton only, dummy EMA cross, not for live trading.)*
 5. **Unit Tests / CI**: `pytest` passes on hand-calculated reference examples and stays green in CI. (**PASS (local; CI pending push)**)
 
 ## Part A Run Results & Metadata
@@ -35,10 +35,16 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 ## Part C Run Results & Metadata (Custom Indicator Wrapper)
 - **Symbol / Timeframe / Bars**: `XAUUSD / PERIOD_H4 / 5,000 total bars (300 burn-in, 4,700 evaluated)` | `MT5 Build 6380` *(from `VerifyATRIndicator.mq5`)*
 - **Indicator Buffer vs `CalcWilderATR` (`mql5/Indicators/WilderATR_Indicator.mq5`)**:
-  - Post-burn-in `max_abs_diff = 2.84e-10` (`0.000000000284 <= 1e-8`)
-  - Post-burn-in `mean_abs_diff = 1.0e-12` (`0.000000000001`)
+  - Post-burn-in `max_abs_diff = 2.84e-10` (`0.000000000284 <= 1e-8`, observed at `at_idx=300`, `last_bar_diff < 1e-12`)
+  - Post-burn-in `mean_abs_diff ≈ 1e-12`
   - Bars `> 1e-8`: `0` (**PASS**)
-- *Scope note: Both `WilderATR_Indicator.mq5` and `VerifyATRIndicator.mq5` invoke `WilderATR.mqh`, so Part C verifies the `OnCalculate`/buffer wrapper (and `ArrayGetAsSeries` handling) rather than providing a second independent check against Python.*
+  - Same-seed diagnostic (`ChartBars=11,053` full history): `SameSeed_max_diff < 1e-15` (confirms the `2.84e-10` difference in the 5,000-bar window comes solely from seed history length decaying over 300 burn-in bars).
+- *Scope note: Both `WilderATR_Indicator.mq5` and `VerifyATRIndicator.mq5` invoke `WilderATR.mqh`, so Part C verifies the `OnCalculate`/buffer wrapper rather than providing a second independent check against Python (the `ArrayGetAsSeries` fallback branch is unexercised when MT5 passes non-series arrays).*
+
+## Part D Run Results & Metadata (Safe EA Skeleton)
+- **Disclaimer**: `mql5/Experts/SkeletonEA_MACross.mq5` is a **technical safety skeleton only** (dummy `12/26` EMA cross on closed bars, `InpRiskPct=0.5`, max 1 position per magic, always SL/TP via `WilderATR.mqh`, lot sizing via `RiskLots.mqh`, no martingale/grid/averaging). It is **not a trading strategy**, **not recommended for live trading**, and **no tester PnL results are published**.
+- **Strategy Tester Verification**: `XAUUSD / H4 / 2026.10.05 – 2026.12.10 / Every tick based on real ticks / Deposit 3,000 USD / InpRiskPct=0.5`.
+- **Journal Summary**: `Signals=9 | Opened=0 | Skipped=9 | IdentityOK=YES` (`SKIP_LOT_BELOW_MIN=9`, all other `SKIP_*=0`), confirming every skipped signal logged a structured reason code without rounding lot size above the risk budget.
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
