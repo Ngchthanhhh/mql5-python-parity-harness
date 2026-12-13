@@ -10,6 +10,8 @@ import shutil
 import sys
 import pandas as pd
 
+REQUIRED_REASONS = {"OK", "SKIP_LOT_BELOW_MIN", "CLAMPED_MAX"}
+
 DEFAULT_COMMON = os.path.join(
     os.environ.get("APPDATA", ""),
     "MetaQuotes",
@@ -132,7 +134,7 @@ def main():
         lots_mql = Decimal(row["volume_mql5"]).quantize(Decimal(row["vol_step"]))
         reason_mql = row["reason_mql5"].strip()
 
-        if ok_py != ok_mql or lots_py != lots_mql or reason_py != reason_mql:
+        if ok_py != ok_mql or lots_py != lots_mql or reason_mql != reason_py:
             mismatches.append(
                 f"case_id={row['case_id']} ({row['symbol']}): "
                 f"MQL=({ok_mql}, {lots_mql}, {reason_mql}) vs PY=({ok_py}, {lots_py}, {reason_py})"
@@ -144,21 +146,27 @@ def main():
         pd_ver = pd.__version__
 
     reason_counts = df["reason_mql5"].value_counts().to_dict()
+    source_counts = df["spec_source"].value_counts().to_dict() if "spec_source" in df.columns else {}
+    missing_reasons = sorted(REQUIRED_REASONS - set(reason_counts.keys()))
     symbols = sorted(df["symbol"].unique().tolist())
+
     print(f"CSV: {os.path.basename(args.csv)} | mtime={mtime_str} | sha256={sha_prefix}")
     print(f"MT5 Metadata: cases={meta.get('cases', '?')} | mt5_build={meta.get('mt5_build', '?')}")
     print(f"Versions: Python={sys.version.split()[0]} | pandas={pd_ver}")
     print(f"Symbols ({len(symbols)}): {', '.join(symbols)}")
+    print(f"Spec sources: {source_counts}")
     print(f"Total cases evaluated: {n}")
     print(f"Reason distribution: {reason_counts}")
     print(f"Exact matches: {n - len(mismatches)}/{n}")
+    if missing_reasons:
+        print(f"Missing required boundary reasons: {missing_reasons}")
 
     if mismatches:
         print("Mismatches:")
         for m in mismatches[:10]:
             print("  " + m)
 
-    passed = (n >= 30) and (len(mismatches) == 0)
+    passed = (n >= 30) and (len(mismatches) == 0) and (len(missing_reasons) == 0)
     print(f"\n>>> RESULT PART B: {'PASS' if passed else 'FAIL'}")
     if not passed:
         sys.exit(1)
