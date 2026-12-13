@@ -5,7 +5,7 @@
 //| No martingale, no grid, no pyramiding/averaging.                 |
 //+------------------------------------------------------------------+
 #property copyright "mql5-python-parity-harness"
-#property version   "1.00"
+#property version   "1.01"
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -16,7 +16,6 @@ input group "=== Execution & Risk ==="
 input long   InpMagic              = 990001; // Magic number (max 1 pos per magic)
 input double InpRiskPct            = 0.5;    // Risk % per trade (conservative default)
 input int    InpMaxSpreadPoints    = 500;    // Max allowed spread (points)
-input int    InpSlModifyCooldownS  = 5;      // Cooldown (sec) after failed SL modify
 
 input group "=== Dummy EMA Signal (Example Only) ==="
 input int    InpFastEmaPeriod      = 12;     // Fast EMA period
@@ -32,20 +31,20 @@ CTrade   g_trade;
 int      g_fast_handle  = INVALID_HANDLE;
 int      g_slow_handle  = INVALID_HANDLE;
 datetime g_last_bar_t   = 0;
-datetime g_sl_fail_time = 0;
 bool     g_is_hedging   = false;
 
 // Counters for signal == opened + total_skips identity
+// Note: SL-modification cooldown is not implemented (this skeleton does not modify SL after entry).
 int g_signals            = 0;
 int g_orders_opened      = 0;
 int g_skip_trade_dis     = 0;
 int g_skip_max_pos       = 0;
-int g_skip_sl_cooldown   = 0;
 int g_skip_spread        = 0;
 int g_skip_atr_invalid   = 0;
 int g_skip_stops_level   = 0;
 int g_skip_freeze_level  = 0;
 int g_skip_lot_below_min = 0;
+int g_skip_invalid_input = 0;
 int g_skip_order_err     = 0;
 
 ENUM_ORDER_TYPE_FILLING ResolveFillingMode(const string symbol)
@@ -87,12 +86,12 @@ void RecordSkip(const string code, const string detail)
 {
    if(code == "SKIP_TRADE_DISABLED")       g_skip_trade_dis++;
    else if(code == "SKIP_MAX_POSITIONS")   g_skip_max_pos++;
-   else if(code == "SKIP_SL_COOLDOWN")     g_skip_sl_cooldown++;
    else if(code == "SKIP_SPREAD")          g_skip_spread++;
    else if(code == "SKIP_ATR_INVALID")     g_skip_atr_invalid++;
    else if(code == "SKIP_STOPS_LEVEL")     g_skip_stops_level++;
    else if(code == "SKIP_FREEZE_LEVEL")    g_skip_freeze_level++;
    else if(code == "SKIP_LOT_BELOW_MIN")   g_skip_lot_below_min++;
+   else if(code == "INVALID_INPUT")        g_skip_invalid_input++;
    else                                    g_skip_order_err++;
 
    PrintFormat("[%s] %s | bar=%s", code, detail, TimeToString(iTime(_Symbol, _Period, 1), TIME_DATE | TIME_MINUTES));
@@ -133,18 +132,18 @@ void OnDeinit(const int reason)
    if(g_slow_handle != INVALID_HANDLE)
       IndicatorRelease(g_slow_handle);
 
-   int total_skips = g_skip_trade_dis + g_skip_max_pos + g_skip_sl_cooldown +
-                     g_skip_spread + g_skip_atr_invalid + g_skip_stops_level +
-                     g_skip_freeze_level + g_skip_lot_below_min + g_skip_order_err;
+   int total_skips = g_skip_trade_dis + g_skip_max_pos + g_skip_spread +
+                     g_skip_atr_invalid + g_skip_stops_level + g_skip_freeze_level +
+                     g_skip_lot_below_min + g_skip_invalid_input + g_skip_order_err;
    string id_ok = (g_signals == g_orders_opened + total_skips) ? "YES" : "NO";
 
    PrintFormat(
       "SUMMARY SkeletonEA_MACross | Signals=%d | Opened=%d | Skipped=%d | IdentityOK=%s | "
-      "SKIP_TRADE_DISABLED=%d | SKIP_MAX_POSITIONS=%d | SKIP_SL_COOLDOWN=%d | SKIP_SPREAD=%d | "
-      "SKIP_ATR_INVALID=%d | SKIP_STOPS_LEVEL=%d | SKIP_FREEZE_LEVEL=%d | SKIP_LOT_BELOW_MIN=%d | SKIP_ORDER_REJECTED=%d",
+      "SKIP_TRADE_DISABLED=%d | SKIP_MAX_POSITIONS=%d | SKIP_SPREAD=%d | SKIP_ATR_INVALID=%d | "
+      "SKIP_STOPS_LEVEL=%d | SKIP_FREEZE_LEVEL=%d | SKIP_LOT_BELOW_MIN=%d | SKIP_INVALID_INPUT=%d | SKIP_ORDER_REJECTED=%d",
       g_signals, g_orders_opened, total_skips, id_ok,
-      g_skip_trade_dis, g_skip_max_pos, g_skip_sl_cooldown, g_skip_spread,
-      g_skip_atr_invalid, g_skip_stops_level, g_skip_freeze_level, g_skip_lot_below_min, g_skip_order_err
+      g_skip_trade_dis, g_skip_max_pos, g_skip_spread, g_skip_atr_invalid,
+      g_skip_stops_level, g_skip_freeze_level, g_skip_lot_below_min, g_skip_invalid_input, g_skip_order_err
    );
 }
 
@@ -191,14 +190,7 @@ void OnTick()
       return;
    }
 
-   // 4. SL modification cooldown check
-   if(g_sl_fail_time > 0 && (TimeCurrent() - g_sl_fail_time) < InpSlModifyCooldownS)
-   {
-      RecordSkip("SKIP_SL_COOLDOWN", "Waiting SL modification cooldown");
-      return;
-   }
-
-   // 5. Spread check
+   // 4. Spread check
    long spread_pts = SymbolInfoInteger(_Symbol, SYMBOL_SPREAD);
    if(spread_pts > InpMaxSpreadPoints)
    {
@@ -206,7 +198,7 @@ void OnTick()
       return;
    }
 
-   // 6. Compute Wilder ATR on closed bars (shift 1..InpAtrLookback)
+   // 5. Compute Wilder ATR on closed bars (shift 1..InpAtrLookback)
    MqlRates rates[];
    ArraySetAsSeries(rates, false);
    int copied = CopyRates(_Symbol, _Period, 1, InpAtrLookback, rates);
@@ -240,7 +232,7 @@ void OnTick()
       return;
    }
 
-   // 7. Compute SL / TP & validate STOPS_LEVEL / FREEZE_LEVEL
+   // 6. Compute SL / TP & validate STOPS_LEVEL / FREEZE_LEVEL
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
    double pt  = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
@@ -270,7 +262,7 @@ void OnTick()
    double sl    = NormalizeDouble((signal > 0) ? (entry - sl_dist) : (entry + sl_dist), dg);
    double tp    = NormalizeDouble((signal > 0) ? (entry + tp_dist) : (entry - tp_dist), dg);
 
-   // 8. Risk-based lot sizing (never rounds up above risk)
+   // 7. Risk-based lot sizing (never rounds up above risk)
    double balance = AccountInfoDouble(ACCOUNT_BALANCE);
    double lots    = 0.0;
    string lot_reason = "";
@@ -280,7 +272,7 @@ void OnTick()
       return;
    }
 
-   // 9. Execute order with explicit SL & TP
+   // 8. Execute order with explicit SL & TP
    g_trade.SetTypeFilling(ResolveFillingMode(_Symbol));
    bool sent = (signal > 0)
       ? g_trade.Buy(lots, _Symbol, ask, sl, tp, "SkeletonEA_MACross")
@@ -289,6 +281,9 @@ void OnTick()
    if(sent)
    {
       g_orders_opened++;
+      PrintFormat("[OPEN] dir=%s lots=%.2f sl=%.5f tp=%.5f | bar=%s",
+                  (signal > 0 ? "BUY" : "SELL"), lots, sl, tp,
+                  TimeToString(iTime(_Symbol, _Period, 1), TIME_DATE | TIME_MINUTES));
    }
    else
    {
