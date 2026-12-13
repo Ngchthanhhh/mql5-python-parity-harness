@@ -26,11 +26,11 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 ![Wilder ATR vs MT5 iATR](figures/atr_gap.png)
 
 ## Part B Run Results & Metadata (Risk-Based Lots)
-- **Initial grid run (`sha256=882604b1a8414d46`)**: `36/36` exact matches (`20` `OK`, `16` `SKIP_LOT_BELOW_MIN`, `0` `CLAMPED_MAX` because grid SL distances kept raw lots below broker `vol_max`).
+- **Initial grid run (`sha256=882604b1a8414d46`)**: `36/36` exact matches (`20` `OK`, `16` `SKIP_LOT_BELOW_MIN`, `0` `CLAMPED_MAX` — grid did not reach `vol_max`).
 - **Expanded boundary run (`sha256=f6fcc53127802f49`, `MT5 Build 6380`)**: Added `7` synthetic boundary/epsilon cases (`CLAMPED_MAX`, exact `vol_max`, exact `vol_min`, just below `vol_min`, epsilon `0.29` & `0.57`, and `vol_step=0.05`) -> **`43` cases evaluated** (`36` `LIVE` + `7` `SYNTH` across `EURUSD`, `USDJPY`, `XAUUSD`, `SYNTH_BOUNDARY`, `SYNTH_EPSILON`, `SYNTH_STEP005`).
 - **Reason distribution**: `25` `OK`, `17` `SKIP_LOT_BELOW_MIN`, `1` `CLAMPED_MAX`.
-- **Wrapper parity (`CalcSymbolRiskLots` vs `CalcRiskLots`)**: `36/36` live cases matched (`WrapperMismatch=0`).
-- **Parity (`mql5/Include/RiskLots.mqh` vs Python `Decimal`)**: `43/43` exact matches (**PASS**).
+- **Wrapper parity (`CalcSymbolRiskLots` vs `CalcRiskLots`)**: `36/36` live cases (`lots within 1e-6, identical reason`; `WrapperMismatch=0`).
+- **Parity (`mql5/Include/RiskLots.mqh` vs Python `Decimal`)**: `43/43` exact matches (**PASS**). MQL5 floors in IEEE `double` with a `+1e-12` epsilon while Python uses exact `Decimal` floor; the `0.29` and `0.57` cases specifically exercise that floating-point boundary. *(Limitation: unlike Part A's independent `ta` library, both MQL5 and Python lot calculators were written from the same specification.)*
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).

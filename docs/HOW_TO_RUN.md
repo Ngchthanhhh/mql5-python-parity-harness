@@ -17,7 +17,7 @@
    ```
 
 ## Part B: Risk-Based Lot Sizing Parity
-1. Run `ExportLotCases` on a chart. It writes `Common\Files\lot_cases.csv` (`43` cases: `36` live-spec grid cases + `7` synthetic boundary/epsilon cases with a `# meta:` header; no account/broker metadata).
+1. Run `ExportLotCases` on a chart. It writes `Common\Files\lot_cases.csv` (grid cases using live specs when the symbol is available + `7` fixed synthetic cases with a `# meta:` header; no account/broker metadata).
 2. Run:
    ```bash
    python python/compare_lots.py --refresh
