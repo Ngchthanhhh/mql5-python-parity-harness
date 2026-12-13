@@ -6,7 +6,7 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 
 ## Pre-Registered Acceptance Criteria
 1. **Part A (Wilder ATR)**: `max_abs_diff <= 1e-8` after a 300-bar burn-in on `>= 4,000` bars; `0` bars exceeding tolerance. (**PASS**)
-2. **Part B (Risk-based Lots)**: `100%` exact match across `>= 30` test cases (including min/max boundary cases). (**PASS — `36/36`**)
+2. **Part B (Risk-based Lots)**: `100%` exact match across `>= 30` test cases (including min/max boundary cases). (**PASS — `43/43`**)
 3. **Part C (Custom Indicator)**: Indicator buffer matches `atr_wilder_mql5` within the same threshold as (1). *(Pending)*
 4. **Part D (Safe EA Skeleton)**: Compiles in MetaEditor with `0 errors, 0 warnings`; completes a 1-month Strategy Tester run (`Every tick based on real ticks`) with reason codes logged for every skipped trade. *(No PnL criteria; technical safety skeleton only, dummy EMA cross, not for live trading.)*
 5. **Unit Tests / CI**: `pytest` passes on hand-calculated reference examples and stays green in CI. (**PASS (local; CI pending push)**)
@@ -26,9 +26,11 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 ![Wilder ATR vs MT5 iATR](figures/atr_gap.png)
 
 ## Part B Run Results & Metadata (Risk-Based Lots)
-- **Cases evaluated**: `36` cases across `3` symbols (`EURUSD`, `USDJPY`, `XAUUSD`) *(from `ExportLotCases.mq5` `# meta:` header, `MT5 Build 6380`, `sha256=882604b1a8414d46`)*
-- **Reason distribution**: `20` `OK`, `16` `SKIP_LOT_BELOW_MIN` *(max-volume clamping verified separately in `tests/test_lot_formula.py::test_clamped_to_vol_max`)*
-- **Parity (`mql5/Include/RiskLots.mqh` vs Python `Decimal`)**: `36/36` exact matches (**PASS**)
+- **Initial grid run (`sha256=882604b1a8414d46`)**: `36/36` exact matches (`20` `OK`, `16` `SKIP_LOT_BELOW_MIN`, `0` `CLAMPED_MAX` because grid SL distances kept raw lots below broker `vol_max`).
+- **Expanded boundary run (`sha256=f6fcc53127802f49`, `MT5 Build 6380`)**: Added `7` synthetic boundary/epsilon cases (`CLAMPED_MAX`, exact `vol_max`, exact `vol_min`, just below `vol_min`, epsilon `0.29` & `0.57`, and `vol_step=0.05`) -> **`43` cases evaluated** (`36` `LIVE` + `7` `SYNTH` across `EURUSD`, `USDJPY`, `XAUUSD`, `SYNTH_BOUNDARY`, `SYNTH_EPSILON`, `SYNTH_STEP005`).
+- **Reason distribution**: `25` `OK`, `17` `SKIP_LOT_BELOW_MIN`, `1` `CLAMPED_MAX`.
+- **Wrapper parity (`CalcSymbolRiskLots` vs `CalcRiskLots`)**: `36/36` live cases matched (`WrapperMismatch=0`).
+- **Parity (`mql5/Include/RiskLots.mqh` vs Python `Decimal`)**: `43/43` exact matches (**PASS**).
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
