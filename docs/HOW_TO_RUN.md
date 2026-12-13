@@ -1,8 +1,8 @@
-# How to Run (Parts A – B)
+# How to Run (Parts A – C)
 
 ## Setup
 1. Copy `mql5/Include/WilderATR.mqh` and `mql5/Include/RiskLots.mqh` into MT5 `MQL5/Include/`.
-2. Copy `mql5/Scripts/ExportATR.mq5` and `mql5/Scripts/ExportLotCases.mq5` into `MQL5/Scripts/`, open in MetaEditor, and press `F7` to compile (`0 errors, 0 warnings`).
+2. Copy `mql5/Scripts/ExportATR.mq5`, `mql5/Scripts/ExportLotCases.mq5`, and `mql5/Scripts/VerifyATRIndicator.mq5` into `MQL5/Scripts/`, and `mql5/Indicators/WilderATR_Indicator.mq5` into `MQL5/Indicators/`. Open each `.mq5` in MetaEditor and press `F7` to compile (`0 errors, 0 warnings`).
 3. In the repo root:
    ```bash
    pip install -r requirements.txt
@@ -22,6 +22,10 @@
    ```bash
    python python/compare_lots.py --refresh
    ```
+
+## Part C: Custom Indicator Parity
+1. Ensure `WilderATR_Indicator.mq5` is compiled in `MQL5/Indicators/`.
+2. Run `VerifyATRIndicator` on the `XAUUSD, H4` chart and verify `RESULT=PASS` (`max_abs_diff <= 1e-8`, `exceed=0`) in the **Experts** tab.
 
 ## Unit Tests
 ```bash

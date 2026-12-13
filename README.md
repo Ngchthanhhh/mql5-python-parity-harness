@@ -7,7 +7,7 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 ## Pre-Registered Acceptance Criteria
 1. **Part A (Wilder ATR)**: `max_abs_diff <= 1e-8` after a 300-bar burn-in on `>= 4,000` bars; `0` bars exceeding tolerance. (**PASS**)
 2. **Part B (Risk-based Lots)**: `100%` exact match across `>= 30` test cases (including min/max boundary cases). (**PASS — `43/43`**)
-3. **Part C (Custom Indicator)**: Indicator buffer matches `atr_wilder_mql5` within the same threshold as (1). *(Pending)*
+3. **Part C (Custom Indicator)**: Indicator buffer matches `atr_wilder_mql5` within the same threshold as (1). (**PASS — `2.84e-10 <= 1e-8`**)
 4. **Part D (Safe EA Skeleton)**: Compiles in MetaEditor with `0 errors, 0 warnings`; completes a 1-month Strategy Tester run (`Every tick based on real ticks`) with reason codes logged for every skipped trade. *(No PnL criteria; technical safety skeleton only, dummy EMA cross, not for live trading.)*
 5. **Unit Tests / CI**: `pytest` passes on hand-calculated reference examples and stays green in CI. (**PASS (local; CI pending push)**)
 
@@ -31,6 +31,14 @@ Public verification harness demonstrating numerical parity between MQL5 implemen
 - **Reason distribution**: `25` `OK`, `17` `SKIP_LOT_BELOW_MIN`, `1` `CLAMPED_MAX`.
 - **Wrapper parity (`CalcSymbolRiskLots` vs `CalcRiskLots`)**: `36/36` live cases (`lots within 1e-6, identical reason`; `WrapperMismatch=0`).
 - **Parity (`mql5/Include/RiskLots.mqh` vs Python `Decimal`)**: `43/43` exact matches (**PASS**). MQL5 floors in IEEE `double` with a `+1e-12` epsilon while Python uses exact `Decimal` floor; the `0.29` and `0.57` cases specifically exercise that floating-point boundary. *(Limitation: unlike Part A's independent `ta` library, both MQL5 and Python lot calculators were written from the same specification.)*
+
+## Part C Run Results & Metadata (Custom Indicator Wrapper)
+- **Symbol / Timeframe / Bars**: `XAUUSD / PERIOD_H4 / 5,000 total bars (300 burn-in, 4,700 evaluated)` | `MT5 Build 6380` *(from `VerifyATRIndicator.mq5`)*
+- **Indicator Buffer vs `CalcWilderATR` (`mql5/Indicators/WilderATR_Indicator.mq5`)**:
+  - Post-burn-in `max_abs_diff = 2.84e-10` (`0.000000000284 <= 1e-8`)
+  - Post-burn-in `mean_abs_diff = 1.0e-12` (`0.000000000001`)
+  - Bars `> 1e-8`: `0` (**PASS**)
+- *Scope note: Both `WilderATR_Indicator.mq5` and `VerifyATRIndicator.mq5` invoke `WilderATR.mqh`, so Part C verifies the `OnCalculate`/buffer wrapper (and `ArrayGetAsSeries` handling) rather than providing a second independent check against Python.*
 
 ## Quick Start
 See [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md).
