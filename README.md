@@ -1,5 +1,7 @@
 # mql5-python-parity-harness
 
+[![Python Reference Tests](https://github.com/Ngchthanhhh/mql5-python-parity-harness/actions/workflows/tests.yml/badge.svg)](https://github.com/Ngchthanhhh/mql5-python-parity-harness/actions/workflows/tests.yml)
+
 Public verification harness demonstrating numerical parity between MQL5 implementations and Python reference libraries (`ta==0.11.0`), without exposing private trading strategies, signal pools, or broker market data.
 
 > **Note**: MQL5 code cannot be compiled in GitHub Actions CI; CI runs `pytest` on the Python reference implementations and unit tests only.
